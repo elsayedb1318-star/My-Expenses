@@ -38,6 +38,7 @@ label{font-size:12px;color:var(--mu)}
 </style>
 </head>
 <body>
+<div class="row"><button id="deepRefresh" type="button" style="width:100%">مصروفاتي</button></div>
 <div class="card bal"><span style="color:var(--mu)">المتبقي معايا</span><b id="bal">0</b><div id="pinfo" class="emp" style="padding:4px"></div><div class="row"><button id="endp">إنهاء الفترة</button></div><div id="cp" hidden><label><input type="checkbox" id="carry" checked style="width:auto"> ترحيل المتبقي للفترة الجديدة</label><div class="row" style="margin-top:8px"><button id="ok">تأكيد وبدء فترة جديدة</button><button id="no" style="background:var(--bg);color:var(--tx)">إلغاء</button></div></div></div>
 
 <div class="card">
@@ -58,12 +59,20 @@ label{font-size:12px;color:var(--mu)}
 <div id="list"></div>
 </div>
 
+<div class="card">
+ <h2>المؤجلات – حاجات محتاج أشتريها</h2>
+ <div class="row"><input id="deferName" placeholder="اسم الحاجة اللي محتاج أشتريها"></div>
+ <div class="row"><input id="deferPrice" type="number" min="0" step="0.01" inputmode="decimal" placeholder="السعر المتوقع (اختياري)"><button id="deferAdd">إضافة للقائمة</button></div>
+ <div id="deferList"></div>
+</div>
+
 <script>
 const $=id=>document.getElementById(id);
-let data=[],sign=1,P=[],vp=1,editingId=null;
+let data=[],sign=1,P=[],vp=1,editingId=null,deferred=[];
 try{data=JSON.parse(localStorage.getItem('exp')||'[]')}catch(e){}
 try{P=JSON.parse(localStorage.getItem('expP')||'[]')}catch(e){}
-const save=()=>{try{localStorage.setItem('exp',JSON.stringify(data));localStorage.setItem('expP',JSON.stringify(P))}catch(e){}};
+try{deferred=JSON.parse(localStorage.getItem('expDeferred')||'[]')}catch(e){}
+const save=()=>{try{localStorage.setItem('exp',JSON.stringify(data));localStorage.setItem('expP',JSON.stringify(P));localStorage.setItem('expDeferred',JSON.stringify(deferred))}catch(e){} };
 const fmt=n=>(n<0?'-':'')+Math.abs(n).toLocaleString('en-US',{maximumFractionDigits:2});
 const today=new Date(),iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 $('dt').value=iso(today);
@@ -130,6 +139,43 @@ function buildPdf(cs){const enc=new TextEncoder(),parts=[],off=[];let len=0;
  const out=new Uint8Array(len);let o=0;parts.forEach(b=>{out.set(b,o);o+=b.length});return out}
 $('pdf').onclick=async()=>{const m=$('msg');m.textContent='';
  try{const u=URL.createObjectURL(new Blob([buildPdf(pages())],{type:'application/pdf'})),a=document.createElement('a');a.href=u;a.download='report-'+$('from').value+'_'+$('to').value+'.pdf';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000)}catch(e){m.textContent='تعذر حفظ الملف'}};
+
+function renderDeferred(){
+ const box=$('deferList');box.textContent='';
+ if(!deferred.length){const e=document.createElement('div');e.className='emp';e.textContent='قائمة المؤجلات فارغة';box.appendChild(e);return}
+ deferred.forEach(item=>{
+  const row=document.createElement('div');row.className='it';
+  const title=document.createElement('div');title.className='t';title.textContent=item.name;
+  if(item.price){const sm=document.createElement('small');sm.textContent='السعر المتوقع: '+fmt(item.price);title.appendChild(sm)}
+  if(item.done){title.style.textDecoration='line-through';title.style.opacity='.6'}
+  const done=document.createElement('button');done.className='x';done.textContent=item.done?'↶':'✓';done.title=item.done?'إرجاع للقائمة':'تم الشراء';done.onclick=()=>{item.done=!item.done;save();renderDeferred()};
+  const del=document.createElement('button');del.className='x';del.textContent='×';del.title='حذف';del.onclick=()=>{deferred=deferred.filter(x=>x.id!==item.id);save();renderDeferred()};
+  row.append(title,done,del);box.appendChild(row);
+ });
+}
+$('deferAdd').onclick=()=>{
+ const name=$('deferName').value.trim(),price=parseFloat($('deferPrice').value);
+ if(!name){alert('اكتب اسم الحاجة الأول');return}
+ deferred.push({id:Date.now(),name,price:Number.isFinite(price)&&price>0?price:0,done:false});
+ $('deferName').value='';$('deferPrice').value='';save();renderDeferred();
+};
+$('deferName').addEventListener('keydown',e=>{if(e.key==='Enter')$('deferAdd').click()});
+
+$('deepRefresh').onclick=async()=>{
+ const btn=$('deepRefresh');btn.disabled=true;btn.textContent='جاري التحديث...';
+ try{
+  if('serviceWorker' in navigator){
+   const regs=await navigator.serviceWorker.getRegistrations();
+   await Promise.all(regs.map(r=>r.unregister()));
+  }
+  if('caches' in window){
+   const keys=await caches.keys();
+   await Promise.all(keys.filter(k=>k.startsWith('expenses-')).map(k=>caches.delete(k)));
+  }
+ }catch(e){}
+ const u=new URL(location.href);u.searchParams.set('refresh',Date.now().toString());location.replace(u.href);
+};
+renderDeferred();
 render();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
