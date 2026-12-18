@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>مصروفاتي</title>
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#14532d">
+<meta name="theme-color" content="#2f5fd0">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -45,14 +45,7 @@ label{font-size:12px;color:var(--mu)}
 <div class="row seg"><button id="bp" class="p on">+ مرتب / دخل</button><button id="bn" class="n">− مصروف</button></div>
 <div class="row"><input id="amt" type="number" inputmode="decimal" placeholder="المبلغ"><input id="dt" type="date"></div>
 <div class="row"><input id="note" placeholder="البيان (اختياري)"></div>
-<div class="row"><button id="add">إضافة</button></div>
-</div>
-
-<div class="card">
-<h2>المؤجلات <span id="wt" style="float:left"></span></h2>
-<div class="row"><input id="wn" placeholder="اسم الحاجة"><input id="wp" type="number" inputmode="decimal" placeholder="السعر (اختياري)" style="max-width:140px"></div>
-<div class="row"><button id="wa">إضافة للمؤجلات</button></div>
-<div id="wl"></div>
+<div class="row"><button id="add">إضافة</button><button id="cancelEdit" hidden style="background:var(--bg);color:var(--tx)">إلغاء التعديل</button></div>
 </div>
 
 <div class="card">
@@ -67,11 +60,10 @@ label{font-size:12px;color:var(--mu)}
 
 <script>
 const $=id=>document.getElementById(id);
-let data=[],sign=1,P=[],vp=1,W=[];
+let data=[],sign=1,P=[],vp=1,editingId=null;
 try{data=JSON.parse(localStorage.getItem('exp')||'[]')}catch(e){}
 try{P=JSON.parse(localStorage.getItem('expP')||'[]')}catch(e){}
-try{W=JSON.parse(localStorage.getItem('expW')||'[]')}catch(e){}
-const save=()=>{try{localStorage.setItem('exp',JSON.stringify(data));localStorage.setItem('expP',JSON.stringify(P));localStorage.setItem('expW',JSON.stringify(W))}catch(e){}};
+const save=()=>{try{localStorage.setItem('exp',JSON.stringify(data));localStorage.setItem('expP',JSON.stringify(P))}catch(e){}};
 const fmt=n=>(n<0?'-':'')+Math.abs(n).toLocaleString('en-US',{maximumFractionDigits:2});
 const today=new Date(),iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 $('dt').value=iso(today);
@@ -82,26 +74,29 @@ function setRange(){const p=P.find(q=>q.id===vp);$('from').value=p.s;$('to').val
 vp=cur().id;setRange();
 $('bp').onclick=()=>{sign=1;$('bp').classList.add('on');$('bn').classList.remove('on')};
 $('bn').onclick=()=>{sign=-1;$('bn').classList.add('on');$('bp').classList.remove('on')};
-$('add').onclick=()=>{const v=parseFloat($('amt').value);if(!v||!$('dt').value)return;
- data.push({id:Date.now(),a:sign*Math.abs(v),d:$('dt').value,n:$('note').value.trim(),p:cur().id});save();$('amt').value='';$('note').value='';render()};
+function resetForm(){editingId=null;$('amt').value='';$('note').value='';$('dt').value=iso(new Date());$('add').textContent='إضافة';$('cancelEdit').hidden=true}
+$('add').onclick=()=>{const v=parseFloat($('amt').value);if(!Number.isFinite(v)||v<=0||!$('dt').value){alert('من فضلك أدخل مبلغاً صحيحاً وتاريخاً');return}
+ if(editingId!==null){const item=data.find(x=>x.id===editingId);if(!item)return;item.a=sign*Math.abs(v);item.d=$('dt').value;item.n=$('note').value.trim();resetForm()}
+ else{data.push({id:Date.now(),a:sign*Math.abs(v),d:$('dt').value,n:$('note').value.trim(),p:cur().id});$('amt').value='';$('note').value=''}
+ save();render()};
+$('cancelEdit').onclick=()=>resetForm();
+function editItem(x){editingId=x.id;sign=x.a>0?1:-1;$('amt').value=Math.abs(x.a);$('dt').value=x.d;$('note').value=x.n||'';
+ $('bp').classList.toggle('on',sign===1);$('bn').classList.toggle('on',sign===-1);$('add').textContent='حفظ التعديل';$('cancelEdit').hidden=false;
+ $('amt').scrollIntoView({behavior:'smooth',block:'center'});$('amt').focus()}
 function range(){const f=$('from').value,t=$('to').value;return data.filter(x=>x.p===vp&&(!f||x.d>=f)&&(!t||x.d<=t)).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:a.id-b.id)}
 function stats(){const r=range(),f=$('from').value;
  const inc=r.filter(x=>x.a>0).reduce((s,x)=>s+x.a,0),exp=r.filter(x=>x.a<0).reduce((s,x)=>s+x.a,0);
  const open=data.filter(x=>x.p===vp&&f&&x.d<f).reduce((s,x)=>s+x.a,0);return{r,inc,exp,open,net:inc+exp}}
-function rw(){const L=$('wl');L.textContent='';let t=0;W.forEach(w=>{t+=w.p||0;const d=document.createElement('div');d.className='it';const n=document.createElement('div');n.className='t';n.textContent=w.n;if(w.p){const sm=document.createElement('small');sm.textContent=fmt(w.p);n.appendChild(sm)}
-const b=document.createElement('button');b.textContent='اشتريته';b.style.padding='6px 10px';b.onclick=()=>{if(w.p>0)data.push({id:Date.now(),a:-w.p,d:iso(new Date()),n:w.n,p:cur().id});W=W.filter(y=>y.id!==w.id);save();render()};
-const k=document.createElement('button');k.className='x';k.textContent='×';k.onclick=()=>{W=W.filter(y=>y.id!==w.id);save();render()};d.append(n,b,k);L.appendChild(d)});
-$('wt').textContent=t?'الإجمالي '+fmt(t):'';if(!W.length){const e=document.createElement('div');e.className='emp';e.textContent='لا توجد مؤجلات';L.appendChild(e)}}
-function render(){const c=cur(),tot=data.filter(x=>x.p===c.id).reduce((s,x)=>s+x.a,0);$('pinfo').textContent='الفترة الحالية منذ '+c.s;const sl=$('per');sl.textContent='';P.forEach(p=>{const o=document.createElement('option');o.value=p.id;o.textContent=pl(p);sl.appendChild(o)});sl.value=vp;rw();const b=$('bal');b.textContent=fmt(tot);b.className=tot<0?'neg':'pos';
+function render(){const c=cur(),tot=data.filter(x=>x.p===c.id).reduce((s,x)=>s+x.a,0);$('pinfo').textContent='الفترة الحالية منذ '+c.s;const sl=$('per');sl.textContent='';P.forEach(p=>{const o=document.createElement('option');o.value=p.id;o.textContent=pl(p);sl.appendChild(o)});sl.value=vp;const b=$('bal');b.textContent=fmt(tot);b.className=tot<0?'neg':'pos';
  const s=stats();$('si').textContent=fmt(s.inc);$('se').textContent=fmt(s.exp);const sn=$('sn');sn.textContent=fmt(s.net);sn.className=s.net<0?'neg':'pos';
  const L=$('list');L.textContent='';if(!s.r.length){const e=document.createElement('div');e.className='emp';e.textContent='لا توجد عمليات في هذه الفترة';L.appendChild(e);return}
  [...s.r].reverse().forEach(x=>{const d=document.createElement('div');d.className='it';
   const t=document.createElement('div');t.className='t';t.textContent=x.n||(x.a>0?'دخل':'مصروف');const sm=document.createElement('small');sm.textContent=x.d;t.appendChild(sm);
   const a=document.createElement('div');a.className='a '+(x.a>0?'pos':'neg');a.textContent=(x.a>0?'+':'')+fmt(x.a);
-  const k=document.createElement('button');k.className='x';k.textContent='×';k.onclick=()=>{data=data.filter(y=>y.id!==x.id);save();render()};
-  d.append(t,a,k);L.appendChild(d)})}
+  const ed=document.createElement('button');ed.className='x';ed.textContent='✎';ed.title='تعديل العملية';ed.setAttribute('aria-label','تعديل العملية');ed.onclick=()=>editItem(x);
+  const k=document.createElement('button');k.className='x';k.textContent='×';k.title='حذف العملية';k.onclick=()=>{if(editingId===x.id)resetForm();data=data.filter(y=>y.id!==x.id);save();render()};
+  d.append(t,a,ed,k);L.appendChild(d)})}
 ['from','to'].forEach(i=>$(i).onchange=render);
-$('wa').onclick=()=>{const n=$('wn').value.trim();if(!n)return;W.push({id:Date.now(),n,p:Math.abs(parseFloat($('wp').value))||0});save();$('wn').value='';$('wp').value='';render()};
 $('per').onchange=()=>{vp=+$('per').value;setRange();render()};
 $('endp').onclick=()=>{$('cp').hidden=false};
 $('no').onclick=()=>{$('cp').hidden=true};
