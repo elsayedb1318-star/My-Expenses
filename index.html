@@ -69,10 +69,27 @@ label{font-size:12px;color:var(--mu)}
 <script>
 const $=id=>document.getElementById(id);
 let data=[],sign=1,P=[],vp=1,editingId=null,deferred=[];
-try{data=JSON.parse(localStorage.getItem('exp')||'[]')}catch(e){}
-try{P=JSON.parse(localStorage.getItem('expP')||'[]')}catch(e){}
-try{deferred=JSON.parse(localStorage.getItem('expDeferred')||'[]')}catch(e){}
-const save=()=>{try{localStorage.setItem('exp',JSON.stringify(data));localStorage.setItem('expP',JSON.stringify(P));localStorage.setItem('expDeferred',JSON.stringify(deferred))}catch(e){} };
+// مفاتيح مستقلة للتطبيق. تتم قراءة المفاتيح القديمة ونقل محتواها مرة واحدة
+// دون حذفها، حفاظًا على بيانات المستخدم الموجودة قبل التحديث.
+function readMigrated(key, legacyKey){
+ try{
+  const current=localStorage.getItem(key);
+  if(current!==null) return JSON.parse(current);
+ }catch(e){}
+ try{
+  const legacy=localStorage.getItem(legacyKey);
+  if(legacy!==null){
+   const value=JSON.parse(legacy);
+   localStorage.setItem(key,JSON.stringify(value));
+   return value;
+  }
+ }catch(e){}
+ return [];
+}
+data=readMigrated('expenses_data_v1','exp');
+P=readMigrated('expenses_periods_v1','expP');
+deferred=readMigrated('expenses_deferred_v1','expDeferred');
+const save=()=>{try{localStorage.setItem('expenses_data_v1',JSON.stringify(data));localStorage.setItem('expenses_periods_v1',JSON.stringify(P));localStorage.setItem('expenses_deferred_v1',JSON.stringify(deferred))}catch(e){} };
 const fmt=n=>(n<0?'-':'')+Math.abs(n).toLocaleString('en-US',{maximumFractionDigits:2});
 const today=new Date(),iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 $('dt').value=iso(today);
@@ -165,8 +182,9 @@ $('deepRefresh').onclick=async()=>{
  const btn=$('deepRefresh');btn.disabled=true;btn.textContent='جاري التحديث...';
  try{
   if('serviceWorker' in navigator){
+   const ownScope=new URL('./',location.href).href;
    const regs=await navigator.serviceWorker.getRegistrations();
-   await Promise.all(regs.map(r=>r.unregister()));
+   await Promise.all(regs.filter(r=>r.scope===ownScope).map(r=>r.unregister()));
   }
   if('caches' in window){
    const keys=await caches.keys();
@@ -177,7 +195,7 @@ $('deepRefresh').onclick=async()=>{
 };
 renderDeferred();
 render();
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{scope:'./'}).catch(()=>{});
 </script>
 </body>
 </html>
