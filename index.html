@@ -180,18 +180,16 @@ $('deferName').addEventListener('keydown',e=>{if(e.key==='Enter')$('deferAdd').c
 
 $('deepRefresh').onclick=async()=>{
  const btn=$('deepRefresh');btn.disabled=true;btn.textContent='جاري التحديث...';
+ // تحديث عامل هذا التطبيق فقط عند توفر الإنترنت، مع الاحتفاظ بالكاش
+ // حتى يظل التطبيق قابلًا للعمل دون اتصال. لا نلغي التسجيل ولا نمسح أي كاش.
  try{
-  if('serviceWorker' in navigator){
+  if(navigator.onLine && 'serviceWorker' in navigator){
    const ownScope=new URL('./',location.href).href;
-   const regs=await navigator.serviceWorker.getRegistrations();
-   await Promise.all(regs.filter(r=>r.scope===ownScope).map(r=>r.unregister()));
+   const reg=await navigator.serviceWorker.getRegistration(ownScope);
+   if(reg) await reg.update();
   }
-  if('caches' in window){
-   const keys=await caches.keys();
-   await Promise.all(keys.filter(k=>k.startsWith('expenses-')).map(k=>caches.delete(k)));
-  }
- }catch(e){}
- const u=new URL(location.href);u.searchParams.set('refresh',Date.now().toString());location.replace(u.href);
+ }catch(e){ /* فشل التحديث لا يمنع إعادة التحميل من النسخة المحفوظة */ }
+ location.reload();
 };
 renderDeferred();
 render();
