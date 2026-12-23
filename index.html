@@ -1,8 +1,8 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
-<title>مصروفاتي</title>
+<title>My Expenses</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#2f5fd0">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -47,51 +47,51 @@ textarea{width:100%;padding:11px;border:1px solid var(--bd);border-radius:10px;b
 </head>
 <body>
 <header class="top">
-<div class="row"><button id="deepRefresh" type="button" style="width:100%">مصروفاتي</button></div>
+<div class="row"><button id="deepRefresh" type="button" style="width:100%">My Expenses</button></div>
 <nav class="tabs">
-<button type="button" data-tab="cur" class="on">العملية الحالية</button>
-<button type="button" data-tab="defer">المؤجلات</button>
+<button type="button" data-tab="cur" class="on">Current</button>
+<button type="button" data-tab="defer">Postponed</button>
 <button type="button" data-tab="notes">Notes</button>
-<button type="button" data-tab="old">العمليات السابقة</button>
+<button type="button" data-tab="old">Previous</button>
 </nav>
 </header>
 
 <div id="tab-cur">
-<div class="card bal"><span style="color:var(--mu)">المتبقي معايا</span><b id="bal">0</b><div id="pinfo" class="emp" style="padding:4px"></div><div class="row"><button id="endp">إنهاء الفترة</button></div><div id="cp" hidden><label><input type="checkbox" id="carry" checked style="width:auto"> ترحيل المتبقي للفترة الجديدة</label><div class="row" style="margin-top:8px"><button id="ok">تأكيد وبدء فترة جديدة</button><button id="no" style="background:var(--bg);color:var(--tx)">إلغاء</button></div></div></div>
+<div class="card bal"><span style="color:var(--mu)">Remaining balance</span><b id="bal">0</b><div id="pinfo" class="emp" style="padding:4px"></div><div class="row"><button id="endp">End period</button></div><div id="cp" hidden><label><input type="checkbox" id="carry" checked style="width:auto"> Carry balance to the new period</label><div class="row" style="margin-top:8px"><button id="ok">Confirm and start new period</button><button id="no" style="background:var(--bg);color:var(--tx)">Cancel</button></div></div></div>
 
 <div class="card">
-<h2>عملية جديدة</h2>
-<div class="row seg"><button id="bp" class="p on">+ مرتب / دخل</button><button id="bn" class="n">− مصروف</button></div>
-<div class="row"><input id="amt" type="number" inputmode="decimal" placeholder="المبلغ"><input id="dt" type="date"></div>
-<div class="row"><input id="note" placeholder="البيان (اختياري)"></div>
-<div class="row"><button id="add">إضافة</button><button id="cancelEdit" hidden style="background:var(--bg);color:var(--tx)">إلغاء التعديل</button></div>
+<h2>New transaction</h2>
+<div class="row seg"><button id="bp" class="p on">+ Salary / income</button><button id="bn" class="n">− Expense</button></div>
+<div class="row"><input id="amt" type="number" inputmode="decimal" placeholder="Amount"><input id="dt" type="date"></div>
+<div class="row"><input id="note" placeholder="Description (optional)"></div>
+<div class="row"><button id="add">Add</button><button id="cancelEdit" hidden style="background:var(--bg);color:var(--tx)">Cancel edit</button></div>
 </div>
 
 </div>
 
 <div class="card" id="report">
-<h2 id="repTitle">تقرير الفترة الحالية</h2>
+<h2 id="repTitle">Current period report</h2>
 <div class="row" id="perRow" hidden><select id="per"></select></div>
-<div class="row"><div><label>من</label><input id="from" type="date"></div><div><label>إلى</label><input id="to" type="date"></div></div>
-<div class="sum"><div><small>دخل</small><b id="si" class="pos">0</b></div><div><small>مصروف</small><b id="se" class="neg">0</b></div><div><small>صافي</small><b id="sn">0</b></div></div>
-<div class="row"><button id="pdf">حفظ التقرير PDF</button></div>
+<div class="row"><div><label>From</label><input id="from" type="date"></div><div><label>To</label><input id="to" type="date"></div></div>
+<div class="sum"><div><small>Income</small><b id="si" class="pos">0</b></div><div><small>Expense</small><b id="se" class="neg">0</b></div><div><small>Net</small><b id="sn">0</b></div></div>
+<div class="row"><button id="pdf">Save PDF report</button></div>
 <div id="msg" class="emp" style="padding:4px"></div>
 <div id="list"></div>
 </div>
 
-<div id="oldEmpty" class="card emp" hidden>لا توجد عمليات منتهية</div>
+<div id="oldEmpty" class="card emp" hidden>No finished periods</div>
 
 <div class="card" id="tab-defer" hidden>
- <h2>المؤجلات – حاجات محتاج أشتريها</h2>
- <div class="row"><input id="deferName" placeholder="اسم الحاجة اللي محتاج أشتريها"></div>
- <div class="row"><input id="deferPrice" type="number" min="0" step="0.01" inputmode="decimal" placeholder="السعر المتوقع (اختياري)"><button id="deferAdd">إضافة للقائمة</button></div>
+ <h2>Postponed – things to buy</h2>
+ <div class="row"><input id="deferName" placeholder="Item you need to buy"></div>
+ <div class="row"><input id="deferPrice" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Expected price (optional)"><button id="deferAdd">Add to list</button></div>
  <div id="deferList"></div>
 </div>
 
 <div class="card" id="tab-notes" hidden>
  <h2>Notes</h2>
- <div class="row"><textarea id="noteText" rows="4" placeholder="اكتب ملاحظتك"></textarea></div>
- <div class="row"><button id="noteAdd" type="button">إضافة ملاحظة</button><button id="noteCancel" type="button" hidden style="background:var(--bg);color:var(--tx)">إلغاء التعديل</button></div>
+ <div class="row"><textarea id="noteText" rows="4" placeholder="Write your note"></textarea></div>
+ <div class="row"><button id="noteAdd" type="button">Add note</button><button id="noteCancel" type="button" hidden style="background:var(--bg);color:var(--tx)">Cancel edit</button></div>
  <div id="noteList"></div>
 </div>
 
@@ -99,7 +99,7 @@ textarea{width:100%;padding:11px;border:1px solid var(--bd);border-radius:10px;b
 const $=id=>document.getElementById(id);
 let data=[],sign=1,P=[],vp=1,editingId=null,deferred=[];
 // مفاتيح مستقلة للتطبيق. تتم قراءة المفاتيح القديمة ونقل محتواها مرة واحدة
-// دون حذفها، حفاظًا على بيانات المستخدم الموجودة قبل التحديث.
+// دون Deleteها، حفاظًا على بيانات المستخدم الموجودة قبل التحديث.
 function readMigrated(key, legacyKey){
  try{
   const current=localStorage.getItem(key);
@@ -124,51 +124,51 @@ const today=new Date(),iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStar
 $('dt').value=iso(today);
 if(!P.length){const ds=data.map(x=>x.d).sort();P=[{id:1,s:ds[0]||iso(today),e:null}]}
 data.forEach(x=>{if(!x.p)x.p=1});
-const cur=()=>P.find(p=>!p.e),pl=p=>'فترة '+p.id+' ('+p.s+' ← '+(p.e||'حالية')+')';
+const cur=()=>P.find(p=>!p.e),pl=p=>'Period '+p.id+' ('+p.s+' → '+(p.e||'current')+')';
 function setRange(){const p=P.find(q=>q.id===vp);$('from').value=p.s;$('to').value=p.e||iso(today)}
 vp=cur().id;setRange();
 $('bp').onclick=()=>{sign=1;$('bp').classList.add('on');$('bn').classList.remove('on')};
 $('bn').onclick=()=>{sign=-1;$('bn').classList.add('on');$('bp').classList.remove('on')};
-function resetForm(){editingId=null;$('amt').value='';$('note').value='';$('dt').value=iso(new Date());$('add').textContent='إضافة';$('cancelEdit').hidden=true}
-$('add').onclick=()=>{const v=parseFloat($('amt').value);if(!Number.isFinite(v)||v<=0||!$('dt').value){alert('من فضلك أدخل مبلغاً صحيحاً وتاريخاً');return}
+function resetForm(){editingId=null;$('amt').value='';$('note').value='';$('dt').value=iso(new Date());$('add').textContent='Add';$('cancelEdit').hidden=true}
+$('add').onclick=()=>{const v=parseFloat($('amt').value);if(!Number.isFinite(v)||v<=0||!$('dt').value){alert('Please enter a valid amount and date');return}
  if(editingId!==null){const item=data.find(x=>x.id===editingId);if(!item)return;item.a=sign*Math.abs(v);item.d=$('dt').value;item.n=$('note').value.trim();resetForm()}
  else{data.push({id:Date.now(),a:sign*Math.abs(v),d:$('dt').value,n:$('note').value.trim(),p:cur().id});$('amt').value='';$('note').value=''}
  save();render()};
 $('cancelEdit').onclick=()=>resetForm();
 function editItem(x){showTab('cur');editingId=x.id;sign=x.a>0?1:-1;$('amt').value=Math.abs(x.a);$('dt').value=x.d;$('note').value=x.n||'';
- $('bp').classList.toggle('on',sign===1);$('bn').classList.toggle('on',sign===-1);$('add').textContent='حفظ التعديل';$('cancelEdit').hidden=false;
+ $('bp').classList.toggle('on',sign===1);$('bn').classList.toggle('on',sign===-1);$('add').textContent='Save changes';$('cancelEdit').hidden=false;
  requestAnimationFrame(()=>$('amt').scrollIntoView({behavior:'smooth',block:'center'}));$('amt').focus({preventScroll:true})}
 function range(){const f=$('from').value,t=$('to').value;return data.filter(x=>x.p===vp&&(!f||x.d>=f)&&(!t||x.d<=t)).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:a.id-b.id)}
 function stats(){const r=range(),f=$('from').value;
  const inc=r.filter(x=>x.a>0).reduce((s,x)=>s+x.a,0),exp=r.filter(x=>x.a<0).reduce((s,x)=>s+x.a,0);
  const open=data.filter(x=>x.p===vp&&f&&x.d<f).reduce((s,x)=>s+x.a,0);return{r,inc,exp,open,net:inc+exp}}
-function render(){const c=cur(),tot=data.filter(x=>x.p===c.id).reduce((s,x)=>s+x.a,0);$('pinfo').textContent='الفترة الحالية منذ '+c.s;const sl=$('per');sl.textContent='';P.filter(p=>p.e).reverse().forEach(p=>{const o=document.createElement('option');o.value=p.id;o.textContent=pl(p);sl.appendChild(o)});sl.value=vp;const b=$('bal');b.textContent=fmt(tot);b.className=tot<0?'neg':'pos';
+function render(){const c=cur(),tot=data.filter(x=>x.p===c.id).reduce((s,x)=>s+x.a,0);$('pinfo').textContent='Current period since '+c.s;const sl=$('per');sl.textContent='';P.filter(p=>p.e).reverse().forEach(p=>{const o=document.createElement('option');o.value=p.id;o.textContent=pl(p);sl.appendChild(o)});sl.value=vp;const b=$('bal');b.textContent=fmt(tot);b.className=tot<0?'neg':'pos';
  const s=stats();$('si').textContent=fmt(s.inc);$('se').textContent=fmt(s.exp);const sn=$('sn');sn.textContent=fmt(s.net);sn.className=s.net<0?'neg':'pos';
- const L=$('list');L.textContent='';if(!s.r.length){const e=document.createElement('div');e.className='emp';e.textContent='لا توجد عمليات في هذه الفترة';L.appendChild(e);return}
+ const L=$('list');L.textContent='';if(!s.r.length){const e=document.createElement('div');e.className='emp';e.textContent='No transactions in this period';L.appendChild(e);return}
  [...s.r].reverse().forEach(x=>{const d=document.createElement('div');d.className='it';
-  const t=document.createElement('div');t.className='t';t.textContent=x.n||(x.a>0?'دخل':'مصروف');const sm=document.createElement('small');sm.textContent=x.d;t.appendChild(sm);
+  const t=document.createElement('div');t.className='t';t.textContent=x.n||(x.a>0?'Income':'Expense');const sm=document.createElement('small');sm.textContent=x.d;t.appendChild(sm);
   const a=document.createElement('div');a.className='a '+(x.a>0?'pos':'neg');a.textContent=(x.a>0?'+':'')+fmt(x.a);
-  const ed=document.createElement('button');ed.className='x';ed.textContent='✎';ed.title='تعديل العملية';ed.setAttribute('aria-label','تعديل العملية');ed.onclick=()=>editItem(x);
-  const k=document.createElement('button');k.className='x';k.textContent='×';k.title='حذف العملية';k.onclick=()=>{if(editingId===x.id)resetForm();data=data.filter(y=>y.id!==x.id);save();render()};
+  const ed=document.createElement('button');ed.className='x';ed.textContent='✎';ed.title='Edit transaction';ed.setAttribute('aria-label','Edit transaction');ed.onclick=()=>editItem(x);
+  const k=document.createElement('button');k.className='x';k.textContent='×';k.title='Delete transaction';k.onclick=()=>{if(editingId===x.id)resetForm();data=data.filter(y=>y.id!==x.id);save();render()};
   d.append(t,a,ed,k);L.appendChild(d)})}
 ['from','to'].forEach(i=>$(i).onchange=render);
 $('per').onchange=()=>{vp=+$('per').value;setRange();render()};
 $('endp').onclick=()=>{$('cp').hidden=false};
 $('no').onclick=()=>{$('cp').hidden=true};
-$('ok').onclick=()=>{const c=cur(),tot=data.filter(x=>x.p===c.id).reduce((s,x)=>s+x.a,0),td=iso(new Date()),id=c.id+1;c.e=td;P.push({id,s:td,e:null});if($('carry').checked&&tot)data.push({id:Date.now(),a:tot,d:td,n:'رصيد مرحّل من الفترة السابقة',p:id});save();vp=id;$('cp').hidden=true;setRange();render()};
+$('ok').onclick=()=>{const c=cur(),tot=data.filter(x=>x.p===c.id).reduce((s,x)=>s+x.a,0),td=iso(new Date()),id=c.id+1;c.e=td;P.push({id,s:td,e:null});if($('carry').checked&&tot)data.push({id:Date.now(),a:tot,d:td,n:'Balance carried over from previous period',p:id});save();vp=id;$('cp').hidden=true;setRange();render()};
 
 function pages(){const s=stats(),W=1190,H=1684,P=[],F='Tahoma, Arial, sans-serif',per=28;
  const rows=s.r;let i=0,pg=0;
- do{const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,W,H);g.direction='rtl';g.textAlign='right';
+ do{const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,W,H);g.direction='ltr';g.textAlign='left';
   let y=110;g.fillStyle='#111';g.font='bold 48px '+F;
-  if(pg===0){g.fillText('تقرير المصروفات',W-80,y);g.font='28px '+F;g.fillStyle='#555';y+=50;g.fillText('من '+$('from').value+'  إلى  '+$('to').value,W-80,y);y+=60;
-   const bx=[['الرصيد قبل الفترة',s.open],['إجمالي الدخل',s.inc],['إجمالي المصروف',s.exp],['الرصيد بعد الفترة',s.open+s.net]];
-   bx.forEach((b,k)=>{const x=W-80-(k+1)*255+15;g.fillStyle='#f1f3f6';g.fillRect(x,y,240,110);g.textAlign='center';g.fillStyle='#555';g.font='22px '+F;g.fillText(b[0],x+120,y+36);
-    g.fillStyle=b[1]<0?'#c0392b':'#0f7a43';g.font='bold 32px '+F;g.fillText(fmt(b[1]),x+120,y+85)});g.textAlign='right';y+=160}
-  g.fillStyle='#222';g.fillRect(80,y,W-160,50);g.fillStyle='#fff';g.font='bold 24px '+F;g.fillText('التاريخ',W-100,y+34);g.fillText('البيان',W-340,y+34);g.textAlign='left';g.fillText('المبلغ',100,y+34);y+=50;
-  for(let k=0;k<per&&i<rows.length;k++,i++){const x=rows[i];g.fillStyle=k%2?'#f7f8fa':'#fff';g.fillRect(80,y,W-160,46);g.font='24px '+F;g.fillStyle='#111';g.textAlign='right';
-   g.fillText(x.d,W-100,y+32);g.fillText((x.n||(x.a>0?'دخل':'مصروف')).slice(0,40),W-340,y+32);g.textAlign='left';g.fillStyle=x.a<0?'#c0392b':'#0f7a43';g.fillText((x.a>0?'+':'')+fmt(x.a),100,y+32);y+=46}
-  if(!rows.length){g.fillStyle='#777';g.textAlign='center';g.font='26px '+F;g.fillText('لا توجد عمليات',W/2,y+50)}
+  if(pg===0){g.fillText('Expenses report',80,y);g.font='28px '+F;g.fillStyle='#555';y+=50;g.fillText('From '+$('from').value+'  to  '+$('to').value,80,y);y+=60;
+   const bx=[['Opening balance',s.open],['Total income',s.inc],['Total expenses',s.exp],['Closing balance',s.open+s.net]];
+   bx.forEach((b,k)=>{const x=80+k*255;g.fillStyle='#f1f3f6';g.fillRect(x,y,240,110);g.textAlign='center';g.fillStyle='#555';g.font='22px '+F;g.fillText(b[0],x+120,y+36);
+    g.fillStyle=b[1]<0?'#c0392b':'#0f7a43';g.font='bold 32px '+F;g.fillText(fmt(b[1]),x+120,y+85)});g.textAlign='left';y+=160}
+  g.fillStyle='#222';g.fillRect(80,y,W-160,50);g.fillStyle='#fff';g.font='bold 24px '+F;g.fillText('Date',100,y+34);g.fillText('Description',340,y+34);g.textAlign='right';g.fillText('Amount',W-100,y+34);y+=50;
+  for(let k=0;k<per&&i<rows.length;k++,i++){const x=rows[i];g.fillStyle=k%2?'#f7f8fa':'#fff';g.fillRect(80,y,W-160,46);g.font='24px '+F;g.fillStyle='#111';g.textAlign='left';
+   g.fillText(x.d,100,y+32);g.fillText((x.n||(x.a>0?'Income':'Expense')).slice(0,40),340,y+32);g.textAlign='right';g.fillStyle=x.a<0?'#c0392b':'#0f7a43';g.fillText((x.a>0?'+':'')+fmt(x.a),W-100,y+32);y+=46}
+  if(!rows.length){g.fillStyle='#777';g.textAlign='center';g.font='26px '+F;g.fillText('No transactions',W/2,y+50)}
   P.push(c);pg++}while(i<rows.length);
  P.forEach((c,k)=>{const g=c.getContext('2d');g.fillStyle='#999';g.font='20px '+F;g.textAlign='center';g.fillText((k+1)+' / '+P.length,W/2,H-40)});return P}
 function buildPdf(cs){const enc=new TextEncoder(),parts=[],off=[];let len=0;
@@ -184,31 +184,31 @@ function buildPdf(cs){const enc=new TextEncoder(),parts=[],off=[];let len=0;
  add(x+'trailer<</Size '+tot+'/Root 1 0 R>>\nstartxref\n'+xr+'\n%%EOF');
  const out=new Uint8Array(len);let o=0;parts.forEach(b=>{out.set(b,o);o+=b.length});return out}
 $('pdf').onclick=async()=>{const m=$('msg');m.textContent='';
- try{const u=URL.createObjectURL(new Blob([buildPdf(pages())],{type:'application/pdf'})),a=document.createElement('a');a.href=u;a.download='report-'+$('from').value+'_'+$('to').value+'.pdf';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000)}catch(e){m.textContent='تعذر حفظ الملف'}};
+ try{const u=URL.createObjectURL(new Blob([buildPdf(pages())],{type:'application/pdf'})),a=document.createElement('a');a.href=u;a.download='report-'+$('from').value+'_'+$('to').value+'.pdf';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000)}catch(e){m.textContent='Could not save the file'}};
 
 function renderDeferred(){
  const box=$('deferList');box.textContent='';
- if(!deferred.length){const e=document.createElement('div');e.className='emp';e.textContent='قائمة المؤجلات فارغة';box.appendChild(e);return}
+ if(!deferred.length){const e=document.createElement('div');e.className='emp';e.textContent='No postponed items';box.appendChild(e);return}
  deferred.forEach(item=>{
   const row=document.createElement('div');row.className='it';
   const title=document.createElement('div');title.className='t';title.textContent=item.name;
-  if(item.price){const sm=document.createElement('small');sm.textContent='السعر المتوقع: '+fmt(item.price);title.appendChild(sm)}
+  if(item.price){const sm=document.createElement('small');sm.textContent='Expected price: '+fmt(item.price);title.appendChild(sm)}
   if(item.done){title.style.textDecoration='line-through';title.style.opacity='.6'}
-  const done=document.createElement('button');done.className='x';done.textContent=item.done?'↶':'✓';done.title=item.done?'إرجاع للقائمة':'تم الشراء';done.onclick=()=>{item.done=!item.done;save();renderDeferred()};
-  const del=document.createElement('button');del.className='x';del.textContent='×';del.title='حذف';del.onclick=()=>{deferred=deferred.filter(x=>x.id!==item.id);save();renderDeferred()};
+  const done=document.createElement('button');done.className='x';done.textContent=item.done?'↶':'✓';done.title=item.done?'Return to list':'Bought';done.onclick=()=>{item.done=!item.done;save();renderDeferred()};
+  const del=document.createElement('button');del.className='x';del.textContent='×';del.title='Delete';del.onclick=()=>{deferred=deferred.filter(x=>x.id!==item.id);save();renderDeferred()};
   row.append(title,done,del);box.appendChild(row);
  });
 }
 $('deferAdd').onclick=()=>{
  const name=$('deferName').value.trim(),price=parseFloat($('deferPrice').value);
- if(!name){alert('اكتب اسم الحاجة الأول');return}
+ if(!name){alert('Enter the item name first');return}
  deferred.push({id:Date.now(),name,price:Number.isFinite(price)&&price>0?price:0,done:false});
  $('deferName').value='';$('deferPrice').value='';save();renderDeferred();
 };
 $('deferName').addEventListener('keydown',e=>{if(e.key==='Enter')$('deferAdd').click()});
 
 $('deepRefresh').onclick=async()=>{
- const btn=$('deepRefresh');btn.disabled=true;btn.textContent='جاري التحديث...';
+ const btn=$('deepRefresh');btn.disabled=true;btn.textContent='Updating...';
  // تحديث عامل هذا التطبيق فقط عند توفر الإنترنت، مع الاحتفاظ بالكاش
  // حتى يظل التطبيق قابلًا للعمل دون اتصال. لا نلغي التسجيل ولا نمسح أي كاش.
  try{
@@ -230,29 +230,29 @@ function showTab(name){
  $('report').hidden=!(name==='cur'||(name==='old'&&ended.length));
  $('oldEmpty').hidden=!(name==='old'&&!ended.length);
  $('perRow').hidden=name!=='old';
- $('repTitle').textContent=name==='old'?'العمليات السابقة':'تقرير الفترة الحالية';
+ $('repTitle').textContent=name==='old'?'Previous':'Current period report';
  $('msg').textContent='';
  if(name==='cur'){vp=cur().id;setRange();render()}
  else if(name==='old'&&ended.length){vp=ended[ended.length-1].id;setRange();render()}
 }
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
 
-const saveNotes=()=>{try{localStorage.setItem('expenses_notes_v1',JSON.stringify(notes))}catch(e){alert('تعذر حفظ الملاحظة')}};
-function resetNote(){noteId=null;$('noteText').value='';$('noteAdd').textContent='إضافة ملاحظة';$('noteCancel').hidden=true}
+const saveNotes=()=>{try{localStorage.setItem('expenses_notes_v1',JSON.stringify(notes))}catch(e){alert('Could not save the note')}};
+function resetNote(){noteId=null;$('noteText').value='';$('noteAdd').textContent='Add note';$('noteCancel').hidden=true}
 function renderNotes(){
  const box=$('noteList');box.textContent='';
- if(!notes.length){const e=document.createElement('div');e.className='emp';e.textContent='لا توجد ملاحظات';box.appendChild(e);return}
+ if(!notes.length){const e=document.createElement('div');e.className='emp';e.textContent='No notes';box.appendChild(e);return}
  [...notes].reverse().forEach(n=>{
   const row=document.createElement('div');row.className='it';
   const t=document.createElement('div');t.className='t nt';t.textContent=n.text;
   const sm=document.createElement('small');sm.textContent=n.d;t.appendChild(sm);
-  const ed=document.createElement('button');ed.className='x';ed.textContent='✎';ed.title='تعديل';ed.onclick=()=>{noteId=n.id;$('noteText').value=n.text;$('noteAdd').textContent='حفظ التعديل';$('noteCancel').hidden=false;$('noteText').focus()};
-  const del=document.createElement('button');del.className='x';del.textContent='×';del.title='حذف';del.onclick=()=>{if(noteId===n.id)resetNote();notes=notes.filter(x=>x.id!==n.id);saveNotes();renderNotes()};
+  const ed=document.createElement('button');ed.className='x';ed.textContent='✎';ed.title='Edit';ed.onclick=()=>{noteId=n.id;$('noteText').value=n.text;$('noteAdd').textContent='Save changes';$('noteCancel').hidden=false;$('noteText').focus()};
+  const del=document.createElement('button');del.className='x';del.textContent='×';del.title='Delete';del.onclick=()=>{if(noteId===n.id)resetNote();notes=notes.filter(x=>x.id!==n.id);saveNotes();renderNotes()};
   row.append(t,ed,del);box.appendChild(row);
  });
 }
 $('noteAdd').onclick=()=>{
- const text=$('noteText').value.trim();if(!text){alert('اكتب الملاحظة الأول');return}
+ const text=$('noteText').value.trim();if(!text){alert('Write the note first');return}
  const old=notes.find(n=>n.id===noteId);
  if(old)old.text=text;else notes.push({id:Date.now(),text,d:iso(new Date())});
  resetNote();saveNotes();renderNotes();
