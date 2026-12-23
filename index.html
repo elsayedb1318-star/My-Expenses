@@ -35,8 +35,9 @@ button{padding:11px;border:0;border-radius:10px;background:var(--ac);color:#fff;
 .sum div{background:var(--bg);border-radius:10px;padding:8px}.sum small{display:block;color:var(--mu);font-size:12px}
 .emp{color:var(--mu);text-align:center;padding:10px}
 label{font-size:12px;color:var(--mu)}
-.tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px}
-.tabs button{background:var(--card);color:var(--tx);border:1px solid var(--bd)}
+.tabs{display:grid;grid-template-columns:repeat(4,auto);gap:4px;margin:0 -12px 4px;padding:8px 12px;position:sticky;top:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:10}
+.tabs button{padding:10px 2px;font-size:12px;white-space:nowrap;background:var(--card);color:var(--tx);border:1px solid var(--bd)}
 .tabs button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
 [hidden]{display:none!important}
 textarea{width:100%;padding:11px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--tx);font:inherit;font-size:16px;resize:vertical}
@@ -133,7 +134,7 @@ $('add').onclick=()=>{const v=parseFloat($('amt').value);if(!Number.isFinite(v)|
 $('cancelEdit').onclick=()=>resetForm();
 function editItem(x){showTab('cur');editingId=x.id;sign=x.a>0?1:-1;$('amt').value=Math.abs(x.a);$('dt').value=x.d;$('note').value=x.n||'';
  $('bp').classList.toggle('on',sign===1);$('bn').classList.toggle('on',sign===-1);$('add').textContent='حفظ التعديل';$('cancelEdit').hidden=false;
- $('amt').scrollIntoView({behavior:'smooth',block:'center'});$('amt').focus()}
+ requestAnimationFrame(()=>$('amt').scrollIntoView({behavior:'smooth',block:'center'}));$('amt').focus({preventScroll:true})}
 function range(){const f=$('from').value,t=$('to').value;return data.filter(x=>x.p===vp&&(!f||x.d>=f)&&(!t||x.d<=t)).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:a.id-b.id)}
 function stats(){const r=range(),f=$('from').value;
  const inc=r.filter(x=>x.a>0).reduce((s,x)=>s+x.a,0),exp=r.filter(x=>x.a<0).reduce((s,x)=>s+x.a,0);
@@ -219,6 +220,7 @@ $('deepRefresh').onclick=async()=>{
 let tab='cur',notes=readMigrated('expenses_notes_v1','expNotes'),noteId=null;
 function showTab(name){
  tab=name;
+ window.scrollTo(0,0);
  document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===name));
  const ended=P.filter(p=>p.e);
  $('tab-cur').hidden=name!=='cur';$('tab-defer').hidden=name!=='defer';$('tab-notes').hidden=name!=='notes';
