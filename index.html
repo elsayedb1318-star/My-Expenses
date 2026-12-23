@@ -35,10 +35,24 @@ button{padding:11px;border:0;border-radius:10px;background:var(--ac);color:#fff;
 .sum div{background:var(--bg);border-radius:10px;padding:8px}.sum small{display:block;color:var(--mu);font-size:12px}
 .emp{color:var(--mu);text-align:center;padding:10px}
 label{font-size:12px;color:var(--mu)}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px}
+.tabs button{background:var(--card);color:var(--tx);border:1px solid var(--bd)}
+.tabs button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+[hidden]{display:none!important}
+textarea{width:100%;padding:11px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--tx);font:inherit;font-size:16px;resize:vertical}
+.it .t.nt{white-space:pre-wrap;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
 <div class="row"><button id="deepRefresh" type="button" style="width:100%">مصروفاتي</button></div>
+<nav class="tabs">
+<button type="button" data-tab="cur" class="on">العملية الحالية</button>
+<button type="button" data-tab="defer">المؤجلات</button>
+<button type="button" data-tab="notes">Notes</button>
+<button type="button" data-tab="old">العمليات السابقة</button>
+</nav>
+
+<div id="tab-cur">
 <div class="card bal"><span style="color:var(--mu)">المتبقي معايا</span><b id="bal">0</b><div id="pinfo" class="emp" style="padding:4px"></div><div class="row"><button id="endp">إنهاء الفترة</button></div><div id="cp" hidden><label><input type="checkbox" id="carry" checked style="width:auto"> ترحيل المتبقي للفترة الجديدة</label><div class="row" style="margin-top:8px"><button id="ok">تأكيد وبدء فترة جديدة</button><button id="no" style="background:var(--bg);color:var(--tx)">إلغاء</button></div></div></div>
 
 <div class="card">
@@ -49,9 +63,11 @@ label{font-size:12px;color:var(--mu)}
 <div class="row"><button id="add">إضافة</button><button id="cancelEdit" hidden style="background:var(--bg);color:var(--tx)">إلغاء التعديل</button></div>
 </div>
 
-<div class="card">
-<h2>تقرير فترة</h2>
-<div class="row"><select id="per"></select></div>
+</div>
+
+<div class="card" id="report">
+<h2 id="repTitle">تقرير الفترة الحالية</h2>
+<div class="row" id="perRow" hidden><select id="per"></select></div>
 <div class="row"><div><label>من</label><input id="from" type="date"></div><div><label>إلى</label><input id="to" type="date"></div></div>
 <div class="sum"><div><small>دخل</small><b id="si" class="pos">0</b></div><div><small>مصروف</small><b id="se" class="neg">0</b></div><div><small>صافي</small><b id="sn">0</b></div></div>
 <div class="row"><button id="pdf">حفظ التقرير PDF</button></div>
@@ -59,11 +75,20 @@ label{font-size:12px;color:var(--mu)}
 <div id="list"></div>
 </div>
 
-<div class="card">
+<div id="oldEmpty" class="card emp" hidden>لا توجد عمليات منتهية</div>
+
+<div class="card" id="tab-defer" hidden>
  <h2>المؤجلات – حاجات محتاج أشتريها</h2>
  <div class="row"><input id="deferName" placeholder="اسم الحاجة اللي محتاج أشتريها"></div>
  <div class="row"><input id="deferPrice" type="number" min="0" step="0.01" inputmode="decimal" placeholder="السعر المتوقع (اختياري)"><button id="deferAdd">إضافة للقائمة</button></div>
  <div id="deferList"></div>
+</div>
+
+<div class="card" id="tab-notes" hidden>
+ <h2>Notes</h2>
+ <div class="row"><textarea id="noteText" rows="4" placeholder="اكتب ملاحظتك"></textarea></div>
+ <div class="row"><button id="noteAdd" type="button">إضافة ملاحظة</button><button id="noteCancel" type="button" hidden style="background:var(--bg);color:var(--tx)">إلغاء التعديل</button></div>
+ <div id="noteList"></div>
 </div>
 
 <script>
@@ -106,14 +131,14 @@ $('add').onclick=()=>{const v=parseFloat($('amt').value);if(!Number.isFinite(v)|
  else{data.push({id:Date.now(),a:sign*Math.abs(v),d:$('dt').value,n:$('note').value.trim(),p:cur().id});$('amt').value='';$('note').value=''}
  save();render()};
 $('cancelEdit').onclick=()=>resetForm();
-function editItem(x){editingId=x.id;sign=x.a>0?1:-1;$('amt').value=Math.abs(x.a);$('dt').value=x.d;$('note').value=x.n||'';
+function editItem(x){showTab('cur');editingId=x.id;sign=x.a>0?1:-1;$('amt').value=Math.abs(x.a);$('dt').value=x.d;$('note').value=x.n||'';
  $('bp').classList.toggle('on',sign===1);$('bn').classList.toggle('on',sign===-1);$('add').textContent='حفظ التعديل';$('cancelEdit').hidden=false;
  $('amt').scrollIntoView({behavior:'smooth',block:'center'});$('amt').focus()}
 function range(){const f=$('from').value,t=$('to').value;return data.filter(x=>x.p===vp&&(!f||x.d>=f)&&(!t||x.d<=t)).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:a.id-b.id)}
 function stats(){const r=range(),f=$('from').value;
  const inc=r.filter(x=>x.a>0).reduce((s,x)=>s+x.a,0),exp=r.filter(x=>x.a<0).reduce((s,x)=>s+x.a,0);
  const open=data.filter(x=>x.p===vp&&f&&x.d<f).reduce((s,x)=>s+x.a,0);return{r,inc,exp,open,net:inc+exp}}
-function render(){const c=cur(),tot=data.filter(x=>x.p===c.id).reduce((s,x)=>s+x.a,0);$('pinfo').textContent='الفترة الحالية منذ '+c.s;const sl=$('per');sl.textContent='';P.forEach(p=>{const o=document.createElement('option');o.value=p.id;o.textContent=pl(p);sl.appendChild(o)});sl.value=vp;const b=$('bal');b.textContent=fmt(tot);b.className=tot<0?'neg':'pos';
+function render(){const c=cur(),tot=data.filter(x=>x.p===c.id).reduce((s,x)=>s+x.a,0);$('pinfo').textContent='الفترة الحالية منذ '+c.s;const sl=$('per');sl.textContent='';P.filter(p=>p.e).reverse().forEach(p=>{const o=document.createElement('option');o.value=p.id;o.textContent=pl(p);sl.appendChild(o)});sl.value=vp;const b=$('bal');b.textContent=fmt(tot);b.className=tot<0?'neg':'pos';
  const s=stats();$('si').textContent=fmt(s.inc);$('se').textContent=fmt(s.exp);const sn=$('sn');sn.textContent=fmt(s.net);sn.className=s.net<0?'neg':'pos';
  const L=$('list');L.textContent='';if(!s.r.length){const e=document.createElement('div');e.className='emp';e.textContent='لا توجد عمليات في هذه الفترة';L.appendChild(e);return}
  [...s.r].reverse().forEach(x=>{const d=document.createElement('div');d.className='it';
@@ -191,7 +216,46 @@ $('deepRefresh').onclick=async()=>{
  }catch(e){ /* فشل التحديث لا يمنع إعادة التحميل من النسخة المحفوظة */ }
  location.reload();
 };
+let tab='cur',notes=readMigrated('expenses_notes_v1','expNotes'),noteId=null;
+function showTab(name){
+ tab=name;
+ document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===name));
+ const ended=P.filter(p=>p.e);
+ $('tab-cur').hidden=name!=='cur';$('tab-defer').hidden=name!=='defer';$('tab-notes').hidden=name!=='notes';
+ $('report').hidden=!(name==='cur'||(name==='old'&&ended.length));
+ $('oldEmpty').hidden=!(name==='old'&&!ended.length);
+ $('perRow').hidden=name!=='old';
+ $('repTitle').textContent=name==='old'?'العمليات السابقة':'تقرير الفترة الحالية';
+ $('msg').textContent='';
+ if(name==='cur'){vp=cur().id;setRange();render()}
+ else if(name==='old'&&ended.length){vp=ended[ended.length-1].id;setRange();render()}
+}
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+
+const saveNotes=()=>{try{localStorage.setItem('expenses_notes_v1',JSON.stringify(notes))}catch(e){alert('تعذر حفظ الملاحظة')}};
+function resetNote(){noteId=null;$('noteText').value='';$('noteAdd').textContent='إضافة ملاحظة';$('noteCancel').hidden=true}
+function renderNotes(){
+ const box=$('noteList');box.textContent='';
+ if(!notes.length){const e=document.createElement('div');e.className='emp';e.textContent='لا توجد ملاحظات';box.appendChild(e);return}
+ [...notes].reverse().forEach(n=>{
+  const row=document.createElement('div');row.className='it';
+  const t=document.createElement('div');t.className='t nt';t.textContent=n.text;
+  const sm=document.createElement('small');sm.textContent=n.d;t.appendChild(sm);
+  const ed=document.createElement('button');ed.className='x';ed.textContent='✎';ed.title='تعديل';ed.onclick=()=>{noteId=n.id;$('noteText').value=n.text;$('noteAdd').textContent='حفظ التعديل';$('noteCancel').hidden=false;$('noteText').focus()};
+  const del=document.createElement('button');del.className='x';del.textContent='×';del.title='حذف';del.onclick=()=>{if(noteId===n.id)resetNote();notes=notes.filter(x=>x.id!==n.id);saveNotes();renderNotes()};
+  row.append(t,ed,del);box.appendChild(row);
+ });
+}
+$('noteAdd').onclick=()=>{
+ const text=$('noteText').value.trim();if(!text){alert('اكتب الملاحظة الأول');return}
+ const old=notes.find(n=>n.id===noteId);
+ if(old)old.text=text;else notes.push({id:Date.now(),text,d:iso(new Date())});
+ resetNote();saveNotes();renderNotes();
+};
+$('noteCancel').onclick=resetNote;
+
 renderDeferred();
+renderNotes();
 render();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{scope:'./'}).catch(()=>{});
 </script>
