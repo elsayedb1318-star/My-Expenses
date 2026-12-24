@@ -75,8 +75,8 @@ textarea{width:100%;padding:11px;border:1px solid var(--bd);border-radius:10px;b
 <div class="row" id="perRow" hidden><select id="per"></select></div>
 <div class="row"><div><label>From</label><input id="from" type="date"></div><div><label>To</label><input id="to" type="date"></div></div>
 <div class="sum"><div><small>Income</small><b id="si" class="pos">0</b></div><div><small>Expense</small><b id="se" class="neg">0</b></div><div><small>Net</small><b id="sn">0</b></div></div>
-<div class="row"><button id="pdf">Save PDF report</button><button id="pdfShare" type="button">Share PDF report</button></div>
-<div class="row"><button type="button" id="txAll">Share all</button><button type="button" id="txSel">Share selected</button></div>
+<div class="row"><button id="pdf" hidden>Save PDF report</button><button id="pdfShare" type="button">Share PDF report</button></div>
+<div class="row" id="txRow" hidden><button type="button" id="txAll">Share all</button><button type="button" id="txSel">Share selected</button></div>
 <div id="msg" class="emp" style="padding:4px"></div>
 <div id="list"></div>
 </div>
@@ -156,18 +156,18 @@ function render(){const c=cur(),tot=data.filter(x=>x.p===c.id).reduce((s,x)=>s+x
   const a=document.createElement('div');a.className='a '+(x.a>0?'pos':'neg');a.textContent=(x.a>0?'+':'')+fmt(x.a);
   const ed=document.createElement('button');ed.className='x';ed.textContent='✎';ed.title='Edit transaction';ed.setAttribute('aria-label','Edit transaction');ed.onclick=()=>editItem(x);
   const k=document.createElement('button');k.className='x';k.textContent='×';k.title='Delete transaction';k.onclick=()=>{if(editingId===x.id)resetForm();data=data.filter(y=>y.id!==x.id);save();render()};
-  d.append(pick('tx',x.id),t,a,ed,k);L.appendChild(d)})}
+  d.append(...(tab==='old'?[pick('tx',x.id)]:[]),t,a,ed,k);L.appendChild(d)})}
 ['from','to'].forEach(i=>$(i).onchange=render);
 $('per').onchange=()=>{picked.tx.clear();vp=+$('per').value;setRange();render()};
 $('endp').onclick=()=>{$('cp').hidden=false};
 $('no').onclick=()=>{$('cp').hidden=true};
 $('ok').onclick=()=>{const c=cur(),tot=data.filter(x=>x.p===c.id).reduce((s,x)=>s+x.a,0),td=iso(new Date()),id=c.id+1;c.e=td;P.push({id,s:td,e:null});if($('carry').checked&&tot)data.push({id:Date.now(),a:tot,d:td,n:'Balance carried over from previous period',p:id});save();vp=id;$('cp').hidden=true;setRange();render()};
 
-function pages(){const s=stats(),W=1190,H=1684,P=[],F='Tahoma, Arial, sans-serif',per=28;
+function pages(s=stats(),from=$('from').value,to=$('to').value){const W=1190,H=1684,P=[],F='Tahoma, Arial, sans-serif',per=28;
  const rows=s.r;let i=0,pg=0;
  do{const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,W,H);g.direction='ltr';g.textAlign='left';
   let y=110;g.fillStyle='#111';g.font='bold 48px '+F;
-  if(pg===0){g.fillText('Expenses report',80,y);g.font='28px '+F;g.fillStyle='#555';y+=50;g.fillText('From '+$('from').value+'  to  '+$('to').value,80,y);y+=60;
+  if(pg===0){g.fillText('Expenses report',80,y);g.font='28px '+F;g.fillStyle='#555';y+=50;g.fillText('From '+from+'  to  '+to,80,y);y+=60;
    const bx=[['Opening balance',s.open],['Total income',s.inc],['Total expenses',s.exp],['Closing balance',s.open+s.net]];
    bx.forEach((b,k)=>{const x=80+k*255;g.fillStyle='#f1f3f6';g.fillRect(x,y,240,110);g.textAlign='center';g.fillStyle='#555';g.font='22px '+F;g.fillText(b[0],x+120,y+36);
     g.fillStyle=b[1]<0?'#c0392b':'#0f7a43';g.font='bold 32px '+F;g.fillText(fmt(b[1]),x+120,y+85)});g.textAlign='left';y+=160}
@@ -203,19 +203,29 @@ async function shareText(text){
  try{if(navigator.share){await navigator.share({text});return}}catch(e){if(e.name==='AbortError')return}
  try{await navigator.clipboard.writeText(text);alert('Copied to clipboard')}catch(e){alert('Could not share')}
 }
-const txLine=x=>x.d+' | '+(x.n||(x.a>0?'Income':'Expense'))+' | '+(x.a>0?'+':'')+fmt(x.a);
-function txBlock(title,rows){
- const inc=rows.filter(x=>x.a>0).reduce((t,x)=>t+x.a,0),exp=rows.filter(x=>x.a<0).reduce((t,x)=>t+x.a,0);
- return [title,...rows.map(txLine),'Income: '+fmt(inc),'Expense: '+fmt(exp),'Net: '+fmt(inc+exp)].join('\n');
-}
 const dfLine=i=>'- '+i.name+(i.price?' ('+fmt(i.price)+')':'')+(i.done?' [Bought]':'');
 const ntLine=n=>n.d+'\n'+n.text;
 function shareList(items,build){if(!items.length){alert('Nothing to share. Tick the items first, or add some.');return}shareText(build(items))}
-$('txAll').onclick=()=>{
- if(tab==='old'){shareList(P.filter(p=>p.e).reverse(),ps=>ps.map(p=>txBlock(pl(p),data.filter(x=>x.p===p.id).sort((a,b)=>a.d.localeCompare(b.d)||a.id-b.id))).join('\n\n'))}
- else shareList(range(),r=>txBlock(pl(cur()),r));
-};
-$('txSel').onclick=()=>shareList(range().filter(x=>picked.tx.has(x.id)),r=>txBlock(pl(P.find(p=>p.id===vp)),r));
+const byDate=(a,b)=>a.d.localeCompare(b.d)||a.id-b.id;
+const sumOf=l=>l.reduce((t,x)=>t+x.a,0);
+function makePdf(r,open,from,to,name){
+ const inc=sumOf(r.filter(x=>x.a>0)),exp=sumOf(r.filter(x=>x.a<0));
+ return new File([buildPdf(pages({r,inc,exp,open,net:inc+exp},from,to))],name,{type:'application/pdf'});
+}
+async function sharePdfs(build){const m=$('msg');m.textContent='';let files=[];
+ try{files=build();
+  if(!files.length){alert('Nothing to share. Tick the transactions first.');return}
+  if(navigator.canShare&&navigator.canShare({files})){await navigator.share({files});return}
+ }catch(e){if(e.name==='AbortError')return}
+ if(!files.length){m.textContent='Could not create the files';return}
+ files.forEach(f=>savePdf(f,f.name));m.textContent='Could not share here, the PDF files were saved instead';
+}
+$('txAll').onclick=()=>sharePdfs(()=>P.filter(p=>p.e).map(p=>makePdf(data.filter(x=>x.p===p.id).sort(byDate),0,p.s,p.e,'period-'+p.id+'_'+p.s+'_'+p.e+'.pdf')));
+$('txSel').onclick=()=>sharePdfs(()=>{
+ const all=data.filter(x=>x.p===vp).sort(byDate);
+ return range().filter(x=>picked.tx.has(x.id)).map(x=>makePdf([x],sumOf(all.slice(0,all.indexOf(x))),x.d,x.d,'transaction-'+x.d+'-'+x.id+'.pdf'));
+});
+
 const shareDf=l=>shareList(l,i=>['Postponed',...i.map(dfLine)].join('\n'));
 $('dfAll').onclick=()=>shareDf(deferred);
 $('dfSel').onclick=()=>shareDf(deferred.filter(i=>picked.df.has(i.id)));
@@ -267,7 +277,7 @@ function showTab(name){
  $('tab-cur').hidden=name!=='cur';$('tab-defer').hidden=name!=='defer';$('tab-notes').hidden=name!=='notes';
  $('report').hidden=!(name==='cur'||(name==='old'&&ended.length));
  $('oldEmpty').hidden=!(name==='old'&&!ended.length);
- $('perRow').hidden=name!=='old';
+ $('perRow').hidden=$('txRow').hidden=$('pdf').hidden=name!=='old';
  $('repTitle').textContent=name==='old'?'Previous':'Current period report';
  $('msg').textContent='';
  if(name==='cur'){vp=cur().id;setRange();render()}
