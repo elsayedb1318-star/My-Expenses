@@ -30,6 +30,7 @@ button{padding:11px;border:0;border-radius:10px;background:var(--ac);color:#fff;
 .it:first-of-type{border-top:0}
 .it .t{flex:1;min-width:0}.it .t small{display:block;color:var(--mu)}
 .it .a{font-weight:700;direction:ltr}
+.it input[type=checkbox]{width:20px;height:20px;flex:none;margin:0}
 .x{background:none;color:var(--mu);padding:4px 8px;font-size:18px}
 .sum{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;text-align:center;margin:10px 0}
 .sum div{background:var(--bg);border-radius:10px;padding:8px}.sum small{display:block;color:var(--mu);font-size:12px}
@@ -61,7 +62,7 @@ textarea{width:100%;padding:11px;border:1px solid var(--bd);border-radius:10px;b
 
 <div class="card">
 <h2>New transaction</h2>
-<div class="row seg"><button id="bp" class="p on">+ Salary / income</button><button id="bn" class="n">− Expense</button></div>
+<div class="row seg"><button id="bp" class="p">+ Salary / income</button><button id="bn" class="n on">− Expense</button></div>
 <div class="row"><input id="amt" type="number" inputmode="decimal" placeholder="Amount"><input id="dt" type="date"></div>
 <div class="row"><input id="note" placeholder="Description (optional)"></div>
 <div class="row"><button id="add">Add</button><button id="cancelEdit" hidden style="background:var(--bg);color:var(--tx)">Cancel edit</button></div>
@@ -74,7 +75,8 @@ textarea{width:100%;padding:11px;border:1px solid var(--bd);border-radius:10px;b
 <div class="row" id="perRow" hidden><select id="per"></select></div>
 <div class="row"><div><label>From</label><input id="from" type="date"></div><div><label>To</label><input id="to" type="date"></div></div>
 <div class="sum"><div><small>Income</small><b id="si" class="pos">0</b></div><div><small>Expense</small><b id="se" class="neg">0</b></div><div><small>Net</small><b id="sn">0</b></div></div>
-<div class="row"><button id="pdf">Save PDF report</button></div>
+<div class="row"><button id="pdf">Save PDF report</button><button id="pdfShare" type="button">Share PDF report</button></div>
+<div class="row"><button type="button" id="txAll">Share all</button><button type="button" id="txSel">Share selected</button></div>
 <div id="msg" class="emp" style="padding:4px"></div>
 <div id="list"></div>
 </div>
@@ -85,6 +87,7 @@ textarea{width:100%;padding:11px;border:1px solid var(--bd);border-radius:10px;b
  <h2>Postponed – things to buy</h2>
  <div class="row"><input id="deferName" placeholder="Item you need to buy"></div>
  <div class="row"><input id="deferPrice" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Expected price (optional)"><button id="deferAdd">Add to list</button></div>
+ <div class="row"><button type="button" id="dfAll">Share all</button><button type="button" id="dfSel">Share selected</button></div>
  <div id="deferList"></div>
 </div>
 
@@ -92,12 +95,13 @@ textarea{width:100%;padding:11px;border:1px solid var(--bd);border-radius:10px;b
  <h2>Notes</h2>
  <div class="row"><textarea id="noteText" rows="4" placeholder="Write your note"></textarea></div>
  <div class="row"><button id="noteAdd" type="button">Add note</button><button id="noteCancel" type="button" hidden style="background:var(--bg);color:var(--tx)">Cancel edit</button></div>
+ <div class="row"><button type="button" id="ntAll">Share all</button><button type="button" id="ntSel">Share selected</button></div>
  <div id="noteList"></div>
 </div>
 
 <script>
 const $=id=>document.getElementById(id);
-let data=[],sign=1,P=[],vp=1,editingId=null,deferred=[];
+let data=[],sign=-1,P=[],vp=1,editingId=null,deferred=[];
 // مفاتيح مستقلة للتطبيق. تتم قراءة المفاتيح القديمة ونقل محتواها مرة واحدة
 // دون Deleteها، حفاظًا على بيانات المستخدم الموجودة قبل التحديث.
 function readMigrated(key, legacyKey){
@@ -119,6 +123,8 @@ data=readMigrated('expenses_data_v1','exp');
 P=readMigrated('expenses_periods_v1','expP');
 deferred=readMigrated('expenses_deferred_v1','expDeferred');
 const save=()=>{try{localStorage.setItem('expenses_data_v1',JSON.stringify(data));localStorage.setItem('expenses_periods_v1',JSON.stringify(P));localStorage.setItem('expenses_deferred_v1',JSON.stringify(deferred))}catch(e){} };
+const picked={tx:new Set(),df:new Set(),nt:new Set()};
+function pick(k,id){const c=document.createElement('input');c.type='checkbox';c.checked=picked[k].has(id);c.setAttribute('aria-label','Select');c.onchange=()=>{c.checked?picked[k].add(id):picked[k].delete(id)};return c}
 const fmt=n=>(n<0?'-':'')+Math.abs(n).toLocaleString('en-US',{maximumFractionDigits:2});
 const today=new Date(),iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 $('dt').value=iso(today);
@@ -129,7 +135,7 @@ function setRange(){const p=P.find(q=>q.id===vp);$('from').value=p.s;$('to').val
 vp=cur().id;setRange();
 $('bp').onclick=()=>{sign=1;$('bp').classList.add('on');$('bn').classList.remove('on')};
 $('bn').onclick=()=>{sign=-1;$('bn').classList.add('on');$('bp').classList.remove('on')};
-function resetForm(){editingId=null;$('amt').value='';$('note').value='';$('dt').value=iso(new Date());$('add').textContent='Add';$('cancelEdit').hidden=true}
+function resetForm(){if(editingId!==null)$('bn').click();editingId=null;$('amt').value='';$('note').value='';$('dt').value=iso(new Date());$('add').textContent='Add';$('cancelEdit').hidden=true}
 $('add').onclick=()=>{const v=parseFloat($('amt').value);if(!Number.isFinite(v)||v<=0||!$('dt').value){alert('Please enter a valid amount and date');return}
  if(editingId!==null){const item=data.find(x=>x.id===editingId);if(!item)return;item.a=sign*Math.abs(v);item.d=$('dt').value;item.n=$('note').value.trim();resetForm()}
  else{data.push({id:Date.now(),a:sign*Math.abs(v),d:$('dt').value,n:$('note').value.trim(),p:cur().id});$('amt').value='';$('note').value=''}
@@ -150,9 +156,9 @@ function render(){const c=cur(),tot=data.filter(x=>x.p===c.id).reduce((s,x)=>s+x
   const a=document.createElement('div');a.className='a '+(x.a>0?'pos':'neg');a.textContent=(x.a>0?'+':'')+fmt(x.a);
   const ed=document.createElement('button');ed.className='x';ed.textContent='✎';ed.title='Edit transaction';ed.setAttribute('aria-label','Edit transaction');ed.onclick=()=>editItem(x);
   const k=document.createElement('button');k.className='x';k.textContent='×';k.title='Delete transaction';k.onclick=()=>{if(editingId===x.id)resetForm();data=data.filter(y=>y.id!==x.id);save();render()};
-  d.append(t,a,ed,k);L.appendChild(d)})}
+  d.append(pick('tx',x.id),t,a,ed,k);L.appendChild(d)})}
 ['from','to'].forEach(i=>$(i).onchange=render);
-$('per').onchange=()=>{vp=+$('per').value;setRange();render()};
+$('per').onchange=()=>{picked.tx.clear();vp=+$('per').value;setRange();render()};
 $('endp').onclick=()=>{$('cp').hidden=false};
 $('no').onclick=()=>{$('cp').hidden=true};
 $('ok').onclick=()=>{const c=cur(),tot=data.filter(x=>x.p===c.id).reduce((s,x)=>s+x.a,0),td=iso(new Date()),id=c.id+1;c.e=td;P.push({id,s:td,e:null});if($('carry').checked&&tot)data.push({id:Date.now(),a:tot,d:td,n:'Balance carried over from previous period',p:id});save();vp=id;$('cp').hidden=true;setRange();render()};
@@ -183,8 +189,39 @@ function buildPdf(cs){const enc=new TextEncoder(),parts=[],off=[];let len=0;
  const tot=3+n*3,xr=len;let x='xref\n0 '+tot+'\n0000000000 65535 f \n';for(let k=1;k<tot;k++)x+=String(off[k]).padStart(10,'0')+' 00000 n \n';
  add(x+'trailer<</Size '+tot+'/Root 1 0 R>>\nstartxref\n'+xr+'\n%%EOF');
  const out=new Uint8Array(len);let o=0;parts.forEach(b=>{out.set(b,o);o+=b.length});return out}
-$('pdf').onclick=async()=>{const m=$('msg');m.textContent='';
- try{const u=URL.createObjectURL(new Blob([buildPdf(pages())],{type:'application/pdf'})),a=document.createElement('a');a.href=u;a.download='report-'+$('from').value+'_'+$('to').value+'.pdf';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000)}catch(e){m.textContent='Could not save the file'}};
+const pdfName=()=>'report-'+$('from').value+'_'+$('to').value+'.pdf';
+function savePdf(blob,name){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000)}
+$('pdf').onclick=()=>{const m=$('msg');m.textContent='';
+ try{savePdf(new Blob([buildPdf(pages())],{type:'application/pdf'}),pdfName())}catch(e){m.textContent='Could not save the file'}};
+$('pdfShare').onclick=async()=>{const m=$('msg');m.textContent='';
+ try{const file=new File([buildPdf(pages())],pdfName(),{type:'application/pdf'});
+  if(navigator.canShare&&navigator.canShare({files:[file]}))await navigator.share({files:[file],title:'Expenses report'});
+  else{savePdf(file,file.name);m.textContent='Sharing is not supported here, the PDF was saved instead'}
+ }catch(e){if(e.name!=='AbortError')m.textContent='Could not share the file'}};
+
+async function shareText(text){
+ try{if(navigator.share){await navigator.share({text});return}}catch(e){if(e.name==='AbortError')return}
+ try{await navigator.clipboard.writeText(text);alert('Copied to clipboard')}catch(e){alert('Could not share')}
+}
+const txLine=x=>x.d+' | '+(x.n||(x.a>0?'Income':'Expense'))+' | '+(x.a>0?'+':'')+fmt(x.a);
+function txBlock(title,rows){
+ const inc=rows.filter(x=>x.a>0).reduce((t,x)=>t+x.a,0),exp=rows.filter(x=>x.a<0).reduce((t,x)=>t+x.a,0);
+ return [title,...rows.map(txLine),'Income: '+fmt(inc),'Expense: '+fmt(exp),'Net: '+fmt(inc+exp)].join('\n');
+}
+const dfLine=i=>'- '+i.name+(i.price?' ('+fmt(i.price)+')':'')+(i.done?' [Bought]':'');
+const ntLine=n=>n.d+'\n'+n.text;
+function shareList(items,build){if(!items.length){alert('Nothing to share. Tick the items first, or add some.');return}shareText(build(items))}
+$('txAll').onclick=()=>{
+ if(tab==='old'){shareList(P.filter(p=>p.e).reverse(),ps=>ps.map(p=>txBlock(pl(p),data.filter(x=>x.p===p.id).sort((a,b)=>a.d.localeCompare(b.d)||a.id-b.id))).join('\n\n'))}
+ else shareList(range(),r=>txBlock(pl(cur()),r));
+};
+$('txSel').onclick=()=>shareList(range().filter(x=>picked.tx.has(x.id)),r=>txBlock(pl(P.find(p=>p.id===vp)),r));
+const shareDf=l=>shareList(l,i=>['Postponed',...i.map(dfLine)].join('\n'));
+$('dfAll').onclick=()=>shareDf(deferred);
+$('dfSel').onclick=()=>shareDf(deferred.filter(i=>picked.df.has(i.id)));
+const shareNt=l=>shareList(l,i=>['Notes',...i.map(ntLine)].join('\n\n'));
+$('ntAll').onclick=()=>shareNt([...notes].reverse());
+$('ntSel').onclick=()=>shareNt([...notes].reverse().filter(n=>picked.nt.has(n.id)));
 
 function renderDeferred(){
  const box=$('deferList');box.textContent='';
@@ -196,7 +233,7 @@ function renderDeferred(){
   if(item.done){title.style.textDecoration='line-through';title.style.opacity='.6'}
   const done=document.createElement('button');done.className='x';done.textContent=item.done?'↶':'✓';done.title=item.done?'Return to list':'Bought';done.onclick=()=>{item.done=!item.done;save();renderDeferred()};
   const del=document.createElement('button');del.className='x';del.textContent='×';del.title='Delete';del.onclick=()=>{deferred=deferred.filter(x=>x.id!==item.id);save();renderDeferred()};
-  row.append(title,done,del);box.appendChild(row);
+  row.append(pick('df',item.id),title,done,del);box.appendChild(row);
  });
 }
 $('deferAdd').onclick=()=>{
@@ -223,6 +260,7 @@ $('deepRefresh').onclick=async()=>{
 let tab='cur',notes=readMigrated('expenses_notes_v1','expNotes'),noteId=null;
 function showTab(name){
  tab=name;
+ picked.tx.clear();
  window.scrollTo(0,0);
  document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===name));
  const ended=P.filter(p=>p.e);
@@ -248,7 +286,7 @@ function renderNotes(){
   const sm=document.createElement('small');sm.textContent=n.d;t.appendChild(sm);
   const ed=document.createElement('button');ed.className='x';ed.textContent='✎';ed.title='Edit';ed.onclick=()=>{noteId=n.id;$('noteText').value=n.text;$('noteAdd').textContent='Save changes';$('noteCancel').hidden=false;$('noteText').focus()};
   const del=document.createElement('button');del.className='x';del.textContent='×';del.title='Delete';del.onclick=()=>{if(noteId===n.id)resetNote();notes=notes.filter(x=>x.id!==n.id);saveNotes();renderNotes()};
-  row.append(t,ed,del);box.appendChild(row);
+  row.append(pick('nt',n.id),t,ed,del);box.appendChild(row);
  });
 }
 $('noteAdd').onclick=()=>{
