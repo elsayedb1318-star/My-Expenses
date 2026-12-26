@@ -36,10 +36,10 @@ button{padding:11px;border:0;border-radius:10px;background:var(--ac);color:#fff;
 .sum div{background:var(--bg);border-radius:10px;padding:8px}.sum small{display:block;color:var(--mu);font-size:12px}
 .emp{color:var(--mu);text-align:center;padding:10px}
 label{font-size:12px;color:var(--mu)}
-.tabs{display:grid;grid-template-columns:repeat(4,auto);gap:4px;}
+.tabs{display:grid;grid-template-columns:repeat(5,auto);gap:3px;}
 .top{margin:-12px -12px 4px;padding:12px 12px 8px;position:sticky;top:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:10}
-.tabs button{padding:10px 2px;font-size:12px;white-space:nowrap;background:var(--card);color:var(--tx);border:1px solid var(--bd)}
+.tabs button{padding:10px 1px;font-size:11px;white-space:nowrap;background:var(--card);color:var(--tx);border:1px solid var(--bd)}
 .tabs button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
 [hidden]{display:none!important}
 textarea{width:100%;padding:11px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--tx);font:inherit;font-size:16px;resize:vertical}
@@ -51,6 +51,7 @@ textarea{width:100%;padding:11px;border:1px solid var(--bd);border-radius:10px;b
 <div class="row"><button id="deepRefresh" type="button" style="width:100%">My Expenses</button></div>
 <nav class="tabs">
 <button type="button" data-tab="cur" class="on">Current</button>
+<button type="button" data-tab="month">Monthly</button>
 <button type="button" data-tab="defer">Postponed</button>
 <button type="button" data-tab="notes">Notes</button>
 <button type="button" data-tab="old">Previous</button>
@@ -82,6 +83,16 @@ textarea{width:100%;padding:11px;border:1px solid var(--bd);border-radius:10px;b
 </div>
 
 <div id="oldEmpty" class="card emp" hidden>No finished periods</div>
+
+<div class="card" id="tab-month" hidden>
+ <h2>Monthly commitments</h2>
+ <div class="row"><input id="mName" placeholder="Commitment name"></div>
+ <div class="row"><input id="mAmt" type="number" inputmode="decimal" min="0" step="any" placeholder="Amount (optional)"></div>
+ <div class="row"><button id="mAdd" type="button">Add to list</button><button id="mCancel" type="button" hidden style="background:var(--bg);color:var(--tx)">Cancel edit</button></div>
+ <div class="row"><button type="button" id="mShare">Share all</button></div>
+ <div id="mSum" class="emp"></div>
+ <div id="mList"></div>
+</div>
 
 <div class="card" id="tab-defer" hidden>
  <h2>Postponed – things to buy</h2>
@@ -161,7 +172,7 @@ function render(){const c=cur(),tot=data.filter(x=>x.p===c.id).reduce((s,x)=>s+x
 $('per').onchange=()=>{picked.tx.clear();vp=+$('per').value;setRange();render()};
 $('endp').onclick=()=>{$('cp').hidden=false};
 $('no').onclick=()=>{$('cp').hidden=true};
-$('ok').onclick=()=>{const c=cur(),tot=data.filter(x=>x.p===c.id).reduce((s,x)=>s+x.a,0),td=iso(new Date()),id=c.id+1;c.e=td;P.push({id,s:td,e:null});if($('carry').checked&&tot)data.push({id:Date.now(),a:tot,d:td,n:'Balance carried over from previous period',p:id});save();vp=id;$('cp').hidden=true;setRange();render()};
+$('ok').onclick=()=>{const c=cur(),tot=data.filter(x=>x.p===c.id).reduce((s,x)=>s+x.a,0),td=iso(new Date()),id=c.id+1;c.e=td;monthly.forEach(i=>i.paid=false);saveMonthly();renderMonthly();P.push({id,s:td,e:null});if($('carry').checked&&tot)data.push({id:Date.now(),a:tot,d:td,n:'Balance carried over from previous period',p:id});save();vp=id;$('cp').hidden=true;setRange();render()};
 
 function pages(s=stats(),from=$('from').value,to=$('to').value){const W=1190,H=1684,P=[],F='Tahoma, Arial, sans-serif',per=28;
  const rows=s.r;let i=0,pg=0;
@@ -274,7 +285,7 @@ function showTab(name){
  window.scrollTo(0,0);
  document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===name));
  const ended=P.filter(p=>p.e);
- $('tab-cur').hidden=name!=='cur';$('tab-defer').hidden=name!=='defer';$('tab-notes').hidden=name!=='notes';
+ $('tab-cur').hidden=name!=='cur';$('tab-month').hidden=name!=='month';$('tab-defer').hidden=name!=='defer';$('tab-notes').hidden=name!=='notes';
  $('report').hidden=!(name==='cur'||(name==='old'&&ended.length));
  $('oldEmpty').hidden=!(name==='old'&&!ended.length);
  $('perRow').hidden=$('txRow').hidden=$('pdf').hidden=name!=='old';
@@ -309,6 +320,33 @@ $('noteCancel').onclick=resetNote;
 
 renderDeferred();
 renderNotes();
+
+let monthly=readMigrated('expenses_monthly_v1','expMonthly'),mId=null;
+function saveMonthly(){try{localStorage.setItem('expenses_monthly_v1',JSON.stringify(monthly))}catch(e){alert('Could not save the list')}}
+function resetMonthly(){mId=null;$('mName').value=$('mAmt').value='';$('mAdd').textContent='Add to list';$('mCancel').hidden=true}
+function renderMonthly(){
+ const box=$('mList');box.textContent='';
+ const due=monthly.filter(i=>!i.paid);
+ $('mSum').textContent=monthly.length?'Paid '+(monthly.length-due.length)+' of '+monthly.length+' · Unpaid amount: '+fmt(due.reduce((t,i)=>t+(i.amt||0),0)):'No commitments yet';
+ monthly.forEach(i=>{
+  const row=document.createElement('div');row.className='it';
+  const c=document.createElement('input');c.type='checkbox';c.checked=i.paid;c.setAttribute('aria-label','Paid');c.onchange=()=>{i.paid=c.checked;saveMonthly();renderMonthly()};
+  const t=document.createElement('div');t.className='t nt';t.textContent=i.name+(i.amt?' – '+fmt(i.amt):'');
+  const sm=document.createElement('small');sm.textContent=i.paid?'✓ Paid':'Not paid';t.appendChild(sm);
+  const ed=document.createElement('button');ed.className='x';ed.textContent='✎';ed.title='Edit';ed.onclick=()=>{mId=i.id;$('mName').value=i.name;$('mAmt').value=i.amt||'';$('mAdd').textContent='Save changes';$('mCancel').hidden=false;$('mName').focus()};
+  const del=document.createElement('button');del.className='x';del.textContent='×';del.title='Delete';del.onclick=()=>{if(!confirm('Delete "'+i.name+'"?'))return;if(mId===i.id)resetMonthly();monthly=monthly.filter(x=>x.id!==i.id);saveMonthly();renderMonthly()};
+  row.append(c,t,ed,del);box.appendChild(row);
+ });
+}
+$('mAdd').onclick=()=>{
+ const name=$('mName').value.trim();if(!name){alert('Enter the commitment name first');return}
+ const amt=Math.abs(parseFloat($('mAmt').value))||0,old=monthly.find(i=>i.id===mId);
+ if(old){old.name=name;old.amt=amt}else monthly.push({id:Date.now(),name,amt,paid:false});
+ resetMonthly();saveMonthly();renderMonthly();
+};
+$('mCancel').onclick=resetMonthly;
+$('mShare').onclick=()=>shareList(monthly,l=>['Monthly commitments',...l.map(i=>'- '+i.name+(i.amt?' ('+fmt(i.amt)+')':'')+(i.paid?' [Paid]':' [Not paid]'))].join('\n'));
+renderMonthly();
 render();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{scope:'./'}).catch(()=>{});
 </script>
